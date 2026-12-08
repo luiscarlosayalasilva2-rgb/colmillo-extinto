@@ -1,0 +1,21 @@
+{
+  "nombre": "lote-2",
+  "dibujos": [
+    {
+      "id": "mamut-adulto",
+      "animal": "A single adult Columbian mammoth (Mammuthus columbi) in full side profile facing right, walking. Very important anatomy: (1) huge, very long tusks that curve forward, outward and then inward in a spiral; (2) a high domed head and a high shoulder hump with the back sloping down to the hips; (3) SPARSE short hair, NOT a woolly mammoth: mostly visible grey-brown skin with a little short hair on the head and back; (4) small ears, short tail, massive pillar-like legs; about 4 meters tall, much bigger than an African elephant. Grey-brown and warm brown tones."
+    },
+    {
+      "id": "mamut-cria",
+      "animal": "A single young Columbian mammoth calf about 2 years old, in full side profile facing right, walking. Small and cute but not cartoonish: rounded body, short legs, a domed little head, tiny short tusks just starting to show, a bit more short fuzzy hair than an adult, small ears, short tail. Grey-brown and warm brown tones, same coloring as an adult Columbian mammoth."
+    },
+    {
+      "id": "megaterio-cuatro-patas",
+      "animal": "A single Megatherium americanum (giant ground sloth the size of an elephant, about 4 tonnes) in full side profile facing right, walking on all fours. Very important anatomy: (1) enormous bulky body with a broad pelvis and a very thick muscular tail; (2) walking on the knuckles of its front feet with huge long curved claws folded inward, and on the outer sides of its hind feet; (3) a small narrow head with a long snout, small ears, long neck; (4) thick shaggy brown fur. Warm brown and dark brown tones."
+    },
+    {
+      "id": "megaterio-de-pie",
+      "animal": "A single Megatherium americanum (giant ground sloth the size of an elephant) rearing up and standing tall on its hind legs in a tripod stance, leaning on its very thick muscular tail, side view facing right, one arm raised high reaching for branches with huge long curved claws, the other arm hanging down. Small narrow head with a long snout, enormous bulky body, broad pelvis, thick shaggy brown fur. Warm brown and dark brown tones. Tall and imposing."
+    }
+  ]
+}

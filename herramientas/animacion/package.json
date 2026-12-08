@@ -1,0 +1,25 @@
+{
+  "name": "colmillo-animacion",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "editor": "vite",
+    "render": "tsx render.ts"
+  },
+  "dependencies": {
+    "@revideo/2d": "^0.11.0",
+    "@revideo/core": "^0.11.0",
+    "@revideo/ffmpeg": "^0.11.0",
+    "@revideo/renderer": "^0.11.0",
+    "@revideo/ui": "^0.11.0",
+    "@revideo/vite-plugin": "^0.11.0",
+    "delaunator": "^5.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "allowScripts": {
+    "puppeteer@25.19.0": true,
+    "esbuild@0.28.2": true
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "nombre": "lote-5",
+  "dibujos": [
+    {
+      "id": "craneo-smilodon",
+      "animal": "A single fossil skull of Smilodon populator (saber-toothed cat), three-quarter view from the side and slightly above, facing right, lower jaw attached and closed. Very important: (1) the two ENORMOUS curved upper saber canines hanging far below the jaw; (2) a clearly visible OVAL PUNCTURE HOLE in the top of the snout between the eyes (nasal/frontal bone), the size of a saber canine tip, with slightly sunken edges. Aged fossil bone colors: warm beige, ochre and light brown, darker brown inside the eye sockets and the hole."
+    },
+    {
+      "id": "craneo-leon",
+      "animal": "A single skull of a modern lion, side view facing right, lower jaw attached and closed, realistic proportions with short conical canines, large eye socket and broad zygomatic arch. Bone colors: off-white and light beige with darker beige shadows, darker inside the eye socket."
+    },
+    {
+      "id": "hueso-marcas",
+      "animal": "A single large fossil leg bone (a femur of a big Ice Age herbivore) lying horizontally, side view, with several clear tooth marks and small scratches gnawed into its surface and one end slightly broken and crushed, as if chewed by a bone-crushing predator. Aged fossil bone colors: warm beige, ochre and light brown with darker brown marks."
+    },
+    {
+      "id": "fondo-pampa",
+      "fondo": true,
+      "animal": "Wide landscape: the South American pampas grassland 20,000 years ago at sunset. A flat open plain of low golden-green grass in the lower third, a few scattered low bushes, a very distant thin line of low hills, a big warm sky with a soft orange and peach glow near the horizon fading to dusty purple and deep teal at the top, a low sun near the horizon. Simple layered flat shapes with a few depth layers. Leave the center and lower-center open and uncluttered so animals can be placed there."
+    }
+  ]
+}

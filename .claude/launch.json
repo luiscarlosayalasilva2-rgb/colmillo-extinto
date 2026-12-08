@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "editor-animacion",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd herramientas\\animacion && set DISABLE_TELEMETRY=true && npx vite --port 9100 --strictPort"],
+      "port": 9100
+    }
+  ]
+}

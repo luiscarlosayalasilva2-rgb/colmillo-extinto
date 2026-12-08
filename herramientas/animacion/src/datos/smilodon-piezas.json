@@ -1,0 +1,58 @@
+{
+ "ancho": 1103,
+ "alto": 605,
+ "piezas": [
+  {
+   "id": "trasera-lejos",
+   "caja": [
+    235,
+    330,
+    439,
+    594
+   ],
+   "pivote": [
+    330,
+    372
+   ]
+  },
+  {
+   "id": "delantera-lejos",
+   "caja": [
+    691,
+    285,
+    919,
+    589
+   ],
+   "pivote": [
+    795,
+    330
+   ]
+  },
+  {
+   "id": "trasera-cerca",
+   "caja": [
+    0,
+    388,
+    151,
+    605
+   ],
+   "pivote": [
+    62,
+    430
+   ]
+  },
+  {
+   "id": "delantera-cerca",
+   "caja": [
+    496,
+    353,
+    677,
+    605
+   ],
+   "pivote": [
+    568,
+    405
+   ]
+  }
+ ]
+}

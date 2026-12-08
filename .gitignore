@@ -1,0 +1,20 @@
+# Programas descargados (se reinstalan: en herramientas/animacion "npm install")
+herramientas/animacion/node_modules/
+herramientas/venv-*/
+herramientas/notebooklm-py/
+__pycache__/
+*.pyc
+
+# Pruebas intermedias pesadas (los videos buenos están en videos/)
+herramientas/animacion/salida/
+herramientas/blender/salida/
+
+# Material de ApexMorph (no es nuestro; solo se usó para estudiar)
+guiones-apexmorph/
+analisis-visual/cuadros/
+analisis-visual/comparacion-animales.jpg
+
+# Claves y configuración local (las claves viven en variables de entorno de Windows)
+.env
+*.env
+.claude/settings.local.json

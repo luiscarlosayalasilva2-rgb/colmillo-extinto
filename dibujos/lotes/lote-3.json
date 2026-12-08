@@ -1,0 +1,21 @@
+{
+  "nombre": "lote-3",
+  "dibujos": [
+    {
+      "id": "perezoso-actual",
+      "animal": "A single modern three-toed sloth hanging upside down from a horizontal tree branch by its long curved claws, side view, relaxed and sleepy with a gentle smile-like face and dark eye stripes, shaggy grey-brown fur. Include only the short straight branch it hangs from (a simple brown branch with two or three leaves), nothing else."
+    },
+    {
+      "id": "oso-de-pie",
+      "animal": "A single Arctotherium angustidens (South American giant short-faced bear, the largest bear ever known, about 1.6 tonnes) standing upright on its hind legs, 3.4 meters tall, side view facing right, front legs raised, imposing and threatening but not gory. Very important anatomy: (1) a SHORT broad face with a short muzzle, unlike a grizzly; (2) very long legs and a massive body; (3) big claws. Dark chocolate brown fur with a lighter tan muzzle."
+    },
+    {
+      "id": "oso-caminando",
+      "animal": "A single Arctotherium angustidens (South American giant short-faced bear, the largest bear ever known, about 1.6 tonnes) walking on all fours in full side profile facing right, head held low and forward as if following a scent. Very important anatomy: (1) a SHORT broad face with a short muzzle, unlike a grizzly; (2) very long legs, tall at the shoulder, massive body; (3) big claws. Dark chocolate brown fur with a lighter tan muzzle."
+    },
+    {
+      "id": "lobo-terrible",
+      "animal": "A single dire wolf (Aenocyon dirus) in full side profile facing right, trotting. Very important anatomy: more robust than a modern gray wolf, a broad heavy head with strong jaws, thick neck, sturdy legs, about 60 kg. Grey and tan coat with a lighter belly and darker back. Alert, not snarling."
+    }
+  ]
+}

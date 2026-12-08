@@ -1,0 +1,13 @@
+{
+  "dibujo": "dibujos/oficiales/smilodon-caminando.png",
+  "piezas": [
+    {"id": "trasera-lejos", "color_oscuro": true, "umbral": 135,
+     "poligono": [[235, 330], [420, 330], [445, 420], [445, 605], [235, 605]], "pivote": [330, 372]},
+    {"id": "delantera-lejos", "color_oscuro": true, "umbral": 135,
+     "poligono": [[700, 285], [930, 285], [930, 605], [690, 605], [690, 380]], "pivote": [795, 330]},
+    {"id": "trasera-cerca", "pivote": [62, 430], "tapa": 56,
+     "poligono": [[0, 405], [70, 400], [150, 440], [118, 490], [82, 540], [110, 556], [112, 605], [0, 605]]},
+    {"id": "delantera-cerca", "pivote": [568, 405], "tapa": 66,
+     "poligono": [[494, 392], [642, 392], [630, 470], [626, 512], [645, 540], [690, 568], [684, 605], [545, 605], [528, 560], [512, 500]]}
+  ]
+}

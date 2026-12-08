@@ -1,0 +1,21 @@
+{
+  "nombre": "lote-1",
+  "dibujos": [
+    {
+      "id": "smilodon-acechando",
+      "animal": "A single Smilodon populator (saber-toothed cat) in side profile facing right, crouched low and stalking, belly close to the ground, head low and forward, eyes fixed ahead, ready to pounce. Same anatomy as the reference: ENORMOUS ivory saber canines extending far below the chin, extremely massive bear-like forelimbs and shoulders, very short stubby bobtail, heavy stocky body, tan coat with faint darker spots, pale cream belly and throat."
+    },
+    {
+      "id": "smilodon-atacando",
+      "animal": "A single Smilodon populator (saber-toothed cat) in side profile facing right, leaping forward to attack: forelimbs raised and stretched forward with claws out, mouth wide open at an extreme gape of about 90 degrees showing the ENORMOUS ivory saber canines, hind legs pushing off. Extremely massive bear-like forelimbs, very short stubby bobtail, heavy stocky body, tan coat with faint darker spots, pale cream belly."
+    },
+    {
+      "id": "smilodon-comiendo",
+      "animal": "A single Smilodon populator (saber-toothed cat) standing over its freshly killed prey, a small ancient wild horse lying on its side on the ground (no blood, no gore, family-friendly), the cat's head lowered toward the prey and a front paw resting on it, side view facing right. ENORMOUS ivory saber canines, extremely massive bear-like forelimbs, very short stubby bobtail, tan coat with faint darker spots."
+    },
+    {
+      "id": "doedicurus",
+      "animal": "A single Doedicurus clavicaudatus (giant glyptodont, extinct armadillo relative the size of a small car, about 1.5 tonnes) in full side profile facing right, walking slowly. Very important anatomy: (1) a huge high domed carapace made of fused round bony plates forming one rigid shell, dark brown; (2) a small armored head with a bony head shield, short snout; (3) short thick elephant-like legs; (4) a long rigid armored tail tube ending in a big heavy club with a few large blunt spikes near the tip. Earth brown and dark brown tones with lighter plate edges."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "nombre": "lote-4",
+  "dibujos": [
+    {
+      "id": "oso-de-pie",
+      "animal": "A single Arctotherium angustidens (South American giant short-faced bear, the largest bear ever known) standing FULLY UPRIGHT on its two hind legs like a person, the body completely VERTICAL from feet to head, towering, side view facing right, both front legs raised up at chest height with big claws, mouth slightly open, intimidating. Very important anatomy: a SHORT, broad, almost cat-like face with a very short muzzle (NOT a grizzly face), long legs, massive body. Dark chocolate brown fur with a lighter tan muzzle and a pale chest marking. The bear is much taller than it is wide."
+    },
+    {
+      "id": "caballo",
+      "animal": "A single small Pleistocene wild horse (Equus neogeonus / Hippidion-like South American wild horse) in full side profile facing right, standing calmly. Stocky body, short legs, short upright mane, big head, dun sandy-brown coat with a darker dorsal stripe and dark lower legs."
+    },
+    {
+      "id": "leon",
+      "animal": "A single modern male African lion in full side profile facing right, walking calmly. Realistic proportions, golden tan coat, a medium dark brown mane, tufted tail. It must look clearly lighter and slimmer than a saber-toothed cat."
+    },
+    {
+      "id": "elefante",
+      "animal": "A single modern African bush elephant in full side profile facing right, walking calmly. Realistic proportions, big ears, medium tusks, grey wrinkled skin shown with simple flat shapes."
+    }
+  ]
+}
