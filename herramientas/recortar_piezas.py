@@ -32,6 +32,10 @@ for p in cfg["piezas"]:
         mm = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
         mask = (np.asarray(mm) > 0) & (np.asarray(m) > 0)
     quitar = mask.copy()
+    if "quitar_poligono" in p:  # al cuerpo solo se le quita esta parte; el resto queda debajo de la pieza (sin huecos al girar)
+        q = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(q).polygon([tuple(v) for v in p["quitar_poligono"]], fill=255)
+        quitar = mask & (np.asarray(q) > 0)
     if "tapa" in p:   # la tapa redonda en la articulación queda en la pieza y TAMBIÉN en el cuerpo
         t = Image.new("L", (W, H), 0)
         cx, cy = p["pivote"]; r = p["tapa"]
