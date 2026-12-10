@@ -35,7 +35,7 @@ esc.render.resolution_x, esc.render.resolution_y = 1920, 1080
 esc.render.resolution_percentage = 50 if MEDIA else 100
 # Cycles: en esta computadora con el procesador (la Intel HD no arranca Eevee); en Colab con la GPU.
 esc.render.engine = "CYCLES"
-esc.cycles.samples = 12 if GPU else 8
+esc.cycles.samples = 32 if GPU else 8
 esc.cycles.use_denoising = False
 esc.cycles.use_adaptive_sampling = False
 esc.cycles.max_bounces = 0
@@ -97,8 +97,10 @@ def material_plano(nombre, color, alfa=1.0):
     return mat
 
 
-def material_imagen(nombre, ruta, tinte=None, tinte_fuerza=0.0):
-    """Material de un dibujo PNG con transparencia, en color plano (sin luces)."""
+def material_imagen(nombre, ruta, tinte=None, tinte_fuerza=0.0, satur=1.0, sombra=None):
+    """Material de un dibujo PNG con transparencia, en color plano (sin luces).
+    satur: menos de 1 apaga los colores. tinte: color del ambiente que tiñe el dibujo.
+    sombra: (z_pies, z_arriba, fuerza, color) oscurece el dibujo hacia las patas, como si la luz viniera de arriba."""
     img = bpy.data.images.load(ruta, check_existing=True)
     mat = bpy.data.materials.new(nombre)
     mat.use_nodes = True
@@ -109,11 +111,33 @@ def material_imagen(nombre, ruta, tinte=None, tinte_fuerza=0.0):
     tex.image = img
     tex.extension = "CLIP"
     color = tex.outputs["Color"]
-    if tinte:  # neblina de la distancia / luz del atardecer
+    if satur != 1.0:
+        hs = n.new("ShaderNodeHueSaturation")
+        hs.inputs["Saturation"].default_value = satur
+        l.new(color, hs.inputs["Color"])
+        color = hs.outputs["Color"]
+    if sombra:
+        z0, z1, fuerza, col = sombra
+        geo = n.new("ShaderNodeNewGeometry")
+        sep = n.new("ShaderNodeSeparateXYZ")
+        rng = n.new("ShaderNodeMapRange")
+        rng.inputs["From Min"].default_value = z0
+        rng.inputs["From Max"].default_value = z1
+        rng.inputs["To Min"].default_value = fuerza
+        rng.inputs["To Max"].default_value = 0.0
+        l.new(geo.outputs["Position"], sep.inputs[0])
+        l.new(sep.outputs["Z"], rng.inputs["Value"])
+        mo = n.new("ShaderNodeMix")
+        mo.data_type = "RGBA"
+        l.new(rng.outputs["Result"], mo.inputs["Factor"])
+        l.new(color, mo.inputs[6])
+        mo.inputs[7].default_value = hex_a_rgb(col)
+        color = mo.outputs[2]
+    if tinte:  # neblina de la distancia / luz del ambiente
         mix = n.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         mix.inputs["Factor"].default_value = tinte_fuerza
-        l.new(tex.outputs["Color"], mix.inputs[6])
+        l.new(color, mix.inputs[6])
         mix.inputs[7].default_value = hex_a_rgb(tinte)
         color = mix.outputs[2]
     emi = n.new("ShaderNodeEmission")
@@ -213,7 +237,11 @@ def angulo_pata(c, pie, piv, fase, desfase):
     return -math.asin(math.sin(A) * (-1 + 2 * e)), c["levanta"] * math.sin(math.pi * s)
 
 
-def titere(nombre, carpeta, info, cfg, ancho, x0, y, z_pies, tinte=None, tinte_fuerza=0.0):
+BORDE_PX = 4  # grosor de la línea oscura (en píxeles del dibujo); las imágenes *-borde.png las hace herramientas/bordes.py
+
+
+def titere(nombre, carpeta, info, cfg, ancho, x0, y, z_pies, tinte=None, tinte_fuerza=0.0, satur=1.0,
+           sombra=0.0, borde=True):
     """Arma el títere. info = piezas.json; cfg = zancada, apoyo, levanta, bob, ciclo, pies, atras, suelo."""
     W, H = info["ancho"], info["alto"]
     k = ancho / W                       # unidades de Blender por píxel del dibujo
@@ -224,32 +252,45 @@ def titere(nombre, carpeta, info, cfg, ancho, x0, y, z_pies, tinte=None, tinte_f
 
     raiz = vacio(nombre, loc=(x0, y, z_pies))
     cuerpo = vacio(nombre + "-cuerpo", raiz)
-    capas = {"lejos": 0.04, "cola": 0.02, "cuerpo": 0.0, "cabeza": -0.02, "cerca": -0.04}
+    # "borde" va detrás de todo: la línea oscura solo asoma por el contorno de afuera
+    capas = {"borde": 0.07, "lejos": 0.04, "cola": 0.02, "cuerpo": 0.0, "cabeza": -0.02, "cerca": -0.04}
+    oscuro = (z_pies, z_pies + suelo * k * 0.75, sombra, "#10181D") if sombra else None
 
-    def plano(id_, padre, piv_px, capa, archivo=None):
-        mat, _ = material_imagen(f"{nombre}-{id_}", os.path.join(carpeta, (archivo or id_) + ".png"), tinte, tinte_fuerza)
+    def plano(id_, padre, piv_px, capa, es_borde=False):
+        if es_borde:
+            mat, _ = material_imagen(f"{nombre}-{id_}-borde", os.path.join(carpeta, id_ + "-borde.png"))
+            m = BORDE_PX
+        else:
+            mat, _ = material_imagen(f"{nombre}-{id_}", os.path.join(carpeta, id_ + ".png"), tinte, tinte_fuerza, satur, oscuro)
+            m = 0
         if id_ == "cuerpo":
             x0p, y0p, x1p, y1p = 0, 0, W, H
         else:
             x0p, y0p, x1p, y1p = next(p["caja"] for p in info["piezas"] if p["id"] == id_)
+        x0p, y0p, x1p, y1p = x0p - m, y0p - m, x1p + m, y1p + m
         px, pz = P(*piv_px)
         esq = [P(x0p, y1p), P(x1p, y1p), P(x1p, y0p), P(x0p, y0p)]
-        verts = [(ex - px, capas[capa], ez - pz) for ex, ez in esq]
-        ob = crear_malla(f"{nombre}-{id_}-plano", verts, [(0, 1, 2, 3)], mat, padre)
+        verts = [(ex - px, capas["borde" if es_borde else capa], ez - pz) for ex, ez in esq]
+        ob = crear_malla(f"{nombre}-{id_}-{'borde' if es_borde else 'plano'}", verts, [(0, 1, 2, 3)], mat, padre)
         uv = ob.data.uv_layers.new()
         for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]):
             uv.data[i].uv = c
         return ob
 
+    tiene_borde = borde and os.path.exists(os.path.join(carpeta, "cuerpo-borde.png"))
     piezas = {}
     centro_cuerpo = (W / 2, suelo)
     plano("cuerpo", cuerpo, centro_cuerpo, "cuerpo")
+    if tiene_borde:
+        plano("cuerpo", cuerpo, centro_cuerpo, "cuerpo", True)
     for p in info["piezas"]:
         piv = p["pivote"]
         art = vacio(f"{nombre}-{p['id']}", cuerpo, (P(*piv)[0], 0, P(*piv)[1]))
         capa = "cabeza" if p["id"] == "cabeza" else "cola" if p["id"] == "cola" else \
             ("lejos" if p["id"] in cfg["atras"] else "cerca")
         plano(p["id"], art, piv, capa)
+        if tiene_borde:
+            plano(p["id"], art, piv, capa, True)
         piezas[p["id"]] = (art, piv)
 
     # sombra suave bajo el animal
@@ -283,7 +324,14 @@ def titere(nombre, carpeta, info, cfg, ancho, x0, y, z_pies, tinte=None, tinte_f
     return raiz, avance * DURACION / FPS / cfg["ciclo"]
 
 
-# ---------- cielo con degradado ----------
+# =====================================================================================
+# ESTILO DEL CANAL DE REFERENCIA: colores fríos y apagados, neblina entre capas, rayos de luz suaves,
+# animales teñidos del ambiente y con una línea oscura fina. (Estepa de la Edad de Hielo con bruma.)
+# =====================================================================================
+NIEBLA = "#8FA3A6"        # color del aire a lo lejos
+AMBIENTE = "#4E6670"      # color que tiñe a los animales
+
+# ---------- cielo con degradado (pálido abajo, gris azulado arriba) ----------
 cielo_mat = bpy.data.materials.new("Cielo")
 cielo_mat.use_nodes = True
 n, l = cielo_mat.node_tree.nodes, cielo_mat.node_tree.links
@@ -298,10 +346,10 @@ l.new(sep.outputs["Z"], rampa.inputs[0])
 l.new(rampa.outputs[0], emi.inputs["Color"])
 l.new(emi.outputs[0], sal.inputs["Surface"])
 el = rampa.color_ramp.elements
-el[0].position, el[0].color = 0.43, hex_a_rgb("#F6B868")
-el[1].position, el[1].color = 0.62, hex_a_rgb("#2A1C3C")
-e = el.new(0.475); e.color = hex_a_rgb("#E07A4F")
-e = el.new(0.54); e.color = hex_a_rgb("#7A3E52")
+el[0].position, el[0].color = 0.43, hex_a_rgb("#B9C6C3")   # horizonte con bruma clara
+el[1].position, el[1].color = 0.62, hex_a_rgb("#1E2B34")   # arriba, gris azulado oscuro
+e = el.new(0.49); e.color = hex_a_rgb("#8EA2A6")
+e = el.new(0.55); e.color = hex_a_rgb("#4A606B")
 crear_malla("Cielo", [(-700, 400, -300), (700, 400, -300), (700, 400, 400), (-700, 400, 400)], [(0, 1, 2, 3)], cielo_mat)
 
 
@@ -311,17 +359,89 @@ def circulo(nombre, cx, y, cz, radio, color, alfa=1.0, lados=64):
     return crear_malla(nombre, verts, caras, material_plano(nombre, color, alfa))
 
 
-circulo("Sol", 40, 395, 34, 14, "#FFE6B0")
-for i, (r, a) in enumerate([(24, 0.25), (38, 0.14), (58, 0.08)]):
-    circulo(f"Halo{i}", 40, 396 + i, 34, r, "#FFD38A", a)
+# sol escondido detrás de las nubes: solo un brillo difuso
+# (sin disco de sol: la luz viene de la bruma clara del horizonte)
 
-# ---------- capas de terreno, de lejos a cerca ----------
-silueta("Cordillera", 250, 1200, 10, [(14, 0.018), (6, 0.05), (2, 0.15)], "#C98A78")
-silueta("Lomas lejanas", 140, 700, 2, [(4, 0.03), (2, 0.08), (0.6, 0.3)], "#A9655A")
-silueta("Lomas medias", 70, 380, -1.5, [(2.2, 0.05), (1, 0.13), (0.3, 0.5)], "#82484A")
-silueta("Suelo del mamut", 48, 260, -3.2, [(0.5, 0.06), (0.25, 0.3)], "#653A3C")
-silueta("Suelo cercano", 22, 140, -3.4, [(0.35, 0.08), (0.15, 0.4)], "#4A2A2E")
-pasto("Pasto delantero", 9, 80, -2.0, "#24151A", densidad=9)
+
+def rayo(nombre, x, y, ancho, inclin, alfa):
+    """Rayo de luz suave: una franja inclinada que se desvanece hacia abajo."""
+    mat = bpy.data.materials.new(nombre)
+    mat.use_nodes = True
+    n, l = mat.node_tree.nodes, mat.node_tree.links
+    n.clear()
+    sal = n.new("ShaderNodeOutputMaterial")
+    coord = n.new("ShaderNodeTexCoord")
+    sep = n.new("ShaderNodeSeparateXYZ")
+    rng = n.new("ShaderNodeMapRange")
+    rng.inputs["To Min"].default_value = 0.0
+    rng.inputs["To Max"].default_value = alfa
+    emi = n.new("ShaderNodeEmission"); emi.inputs["Color"].default_value = hex_a_rgb("#E6EBE2")
+    tra = n.new("ShaderNodeBsdfTransparent")
+    mez = n.new("ShaderNodeMixShader")
+    l.new(coord.outputs["UV"], sep.inputs[0])
+    l.new(sep.outputs["Y"], rng.inputs["Value"])
+    pi = n.new("ShaderNodeMath"); pi.operation = "MULTIPLY"; pi.inputs[1].default_value = math.pi
+    sen = n.new("ShaderNodeMath"); sen.operation = "SINE"
+    pot = n.new("ShaderNodeMath"); pot.operation = "POWER"; pot.inputs[1].default_value = 2.0
+    mul = n.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
+    l.new(sep.outputs["X"], pi.inputs[0]); l.new(pi.outputs[0], sen.inputs[0]); l.new(sen.outputs[0], pot.inputs[0])
+    l.new(pot.outputs[0], mul.inputs[0]); l.new(rng.outputs["Result"], mul.inputs[1])
+    l.new(mul.outputs[0], mez.inputs[0])
+    l.new(tra.outputs[0], mez.inputs[1])
+    l.new(emi.outputs[0], mez.inputs[2])
+    l.new(mez.outputs[0], sal.inputs["Surface"])
+    ajustar_metodo(mat)
+    z0, z1 = -4, 140
+    ob = crear_malla(nombre, [(x, y, z0), (x + ancho, y, z0), (x + ancho + inclin, y, z1), (x + inclin, y, z1)], [(0, 1, 2, 3)], mat)
+    uv = ob.data.uv_layers.new()
+    for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]):
+        uv.data[i].uv = c
+    return ob
+
+
+def niebla(nombre, y, alto, alfa):
+    """Franja de bruma pegada al suelo, entre una capa de terreno y la siguiente."""
+    mat = bpy.data.materials.new(nombre)
+    mat.use_nodes = True
+    n, l = mat.node_tree.nodes, mat.node_tree.links
+    n.clear()
+    sal = n.new("ShaderNodeOutputMaterial")
+    coord = n.new("ShaderNodeTexCoord")
+    sep = n.new("ShaderNodeSeparateXYZ")
+    rng = n.new("ShaderNodeMapRange")
+    rng.inputs["To Min"].default_value = alfa
+    rng.inputs["To Max"].default_value = 0.0
+    emi = n.new("ShaderNodeEmission"); emi.inputs["Color"].default_value = hex_a_rgb(NIEBLA)
+    tra = n.new("ShaderNodeBsdfTransparent")
+    mez = n.new("ShaderNodeMixShader")
+    l.new(coord.outputs["UV"], sep.inputs[0])
+    l.new(sep.outputs["Y"], rng.inputs["Value"])
+    l.new(rng.outputs["Result"], mez.inputs[0])
+    l.new(tra.outputs[0], mez.inputs[1])
+    l.new(emi.outputs[0], mez.inputs[2])
+    l.new(mez.outputs[0], sal.inputs["Surface"])
+    ajustar_metodo(mat)
+    ancho = y * 6
+    ob = crear_malla(nombre, [(-ancho, y, -8), (ancho, y, -8), (ancho, y, alto), (-ancho, y, alto)], [(0, 1, 2, 3)], mat)
+    uv = ob.data.uv_layers.new()
+    for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]):
+        uv.data[i].uv = c
+    return ob
+
+
+# ---------- capas de terreno, de lejos (más claras, se pierden en la bruma) a cerca (más oscuras) ----------
+silueta("Cordillera", 250, 1200, 10, [(14, 0.018), (6, 0.05), (2, 0.15)], "#8D9FA1")
+niebla("Bruma 1", 200, 30, 0.55)
+silueta("Lomas lejanas", 140, 700, 2, [(4, 0.03), (2, 0.08), (0.6, 0.3)], "#6E8589")
+niebla("Bruma 2", 110, 12, 0.5)
+silueta("Lomas medias", 70, 380, -1.5, [(2.2, 0.05), (1, 0.13), (0.3, 0.5)], "#556C72")
+niebla("Bruma 3", 60, 6, 0.45)
+silueta("Suelo del mamut", 48, 260, -3.2, [(0.5, 0.06), (0.25, 0.3)], "#43585F")
+niebla("Bruma 4", 35, 2.5, 0.35)
+silueta("Suelo cercano", 22, 140, -3.4, [(0.35, 0.08), (0.15, 0.4)], "#33454C")
+pasto("Pasto delantero", 9, 80, -2.6, "#172228", densidad=9)
+for i, (x, w, a) in enumerate([(-70, 10, 0.10), (-45, 6, 0.07), (-28, 14, 0.09), (-5, 8, 0.06), (15, 12, 0.08), (42, 7, 0.05)]):
+    rayo(f"Rayo{i}", x, 150 - i * 6, w, 12, a)
 
 # ---------- los títeres ----------
 anim = os.path.join(PROYECTO, "herramientas", "animacion")
@@ -331,20 +451,23 @@ info_s = json.load(open(os.path.join(carp_s, "piezas.json"), encoding="utf-8"))
 cfg_s = {"zancada": 90, "apoyo": 0.65, "levanta": 14, "bob": 4, "ciclo": 1.0, "suelo": 590,
          "atras": ["trasera-lejos", "delantera-lejos"],
          "pies": {"trasera-lejos": [400, 570], "delantera-lejos": [868, 572], "trasera-cerca": [60, 578], "delantera-cerca": [612, 582]}}
-smilodon, recorrido_s = titere("Smilodon", carp_s, info_s, cfg_s, 9.5, -4.0, 18, -3.0, tinte="#6A3A3A", tinte_fuerza=0.12)
+smilodon, recorrido_s = titere("Smilodon", carp_s, info_s, cfg_s, 9.5, -4.0, 18, -3.0,
+                               tinte=AMBIENTE, tinte_fuerza=0.28, satur=0.7, sombra=0.45)
 
-# Mamut al fondo, caminando despacio (piezas del proyecto de animación)
+# Manada de mamuts al fondo, cada vez más perdidos en la bruma
 carp_m = os.path.join(anim, "public", "piezas", "mamut-adulto")
 info_m = json.load(open(os.path.join(anim, "src", "datos", "piezas", "mamut-adulto.json"), encoding="utf-8"))
 cfg_m = {"zancada": 80, "apoyo": 0.65, "levanta": 12, "bob": 3, "ciclo": 1.4, "suelo": info_m.get("suelo", 640),
          "atras": [p["id"] for p in info_m["piezas"] if p.get("atras")], "pies": {}}
-titere("Mamut", carp_m, info_m, cfg_m, 15, -22, 50, -3.6, tinte="#B46F64", tinte_fuerza=0.45)
+for i, (x, y, z, ancho, niebla_f) in enumerate([(-24, 50, -3.6, 15, 0.55), (-48, 75, -3.0, 15, 0.68), (-8, 95, -2.2, 14, 0.75)]):
+    titere(f"Mamut{i}", carp_m, info_m, dict(cfg_m, ciclo=1.4 + 0.15 * i), ancho, x, y, z,
+           tinte=NIEBLA, tinte_fuerza=niebla_f, satur=0.5, sombra=0.25, borde=(i == 0))
 
-# ---------- polvo flotando ----------
-polvo_mat = material_plano("Polvo", "#FFD9A0", 0.55)
-for i in range(90):
+# ---------- partículas en el aire (como el polvo bajo el agua de ellos) ----------
+polvo_mat = material_plano("Polvo", "#DCE3DE", 0.45)
+for i in range(140):
     y = random.uniform(5, 40)
-    r = random.uniform(0.025, 0.07) * (y / 12)
+    r = random.uniform(0.02, 0.06) * (y / 12)
     x0 = random.uniform(-25, 25) * (y / 20 + 0.5)
     z0 = random.uniform(-3, 9)
     kk = 10
@@ -353,7 +476,7 @@ for i in range(90):
     ob = crear_malla(f"Polvo{i}", verts, caras, polvo_mat)
     ob.location = (x0, y, z0)
     ob.keyframe_insert("location", frame=1)
-    ob.location = (x0 + random.uniform(0.8, 2.0) * SEG / 5, y, z0 + random.uniform(-0.3, 0.6))
+    ob.location = (x0 + random.uniform(0.5, 1.5) * SEG / 5, y, z0 - random.uniform(0.2, 0.8) * SEG / 5)
     ob.keyframe_insert("location", frame=DURACION)
 
 # ---------- cámara: sigue al dientes de sable con un pequeño retraso ----------
@@ -368,7 +491,7 @@ cam.rotation_euler = (math.radians(92), 0, 0)
 for f in range(1, DURACION + 1):
     t = f / FPS
     x_gato = -4.0 + recorrido_s * (t / SEG)
-    cam.location = (x_gato - 1.2 - 0.6 * math.sin(t * 0.7), -6 + 2.5 * (t / SEG), 1.2 + 0.15 * math.sin(t * 0.9))
+    cam.location = (x_gato + 1.5 - 0.6 * math.sin(t * 0.7), -14 + 2.0 * (t / SEG), 1.3 + 0.12 * math.sin(t * 0.9))
     cam.keyframe_insert("location", frame=f)
 
 # ---------- viñeta: bordes oscuros pegados a la cámara ----------
@@ -386,8 +509,8 @@ largo = n.new("ShaderNodeVectorMath"); largo.operation = "LENGTH"
 rango = n.new("ShaderNodeMapRange")
 rango.inputs["From Min"].default_value = 0.55
 rango.inputs["From Max"].default_value = 1.1
-rango.inputs["To Max"].default_value = 0.75
-emi = n.new("ShaderNodeEmission"); emi.inputs["Color"].default_value = hex_a_rgb("#0E0709")
+rango.inputs["To Max"].default_value = 0.85
+emi = n.new("ShaderNodeEmission"); emi.inputs["Color"].default_value = hex_a_rgb("#0A1014")
 tra = n.new("ShaderNodeBsdfTransparent")
 mez = n.new("ShaderNodeMixShader")
 l.new(coord.outputs["UV"], resta.inputs[0])
