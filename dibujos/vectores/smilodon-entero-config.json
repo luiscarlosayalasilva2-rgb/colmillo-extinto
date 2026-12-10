@@ -1,6 +1,67 @@
-{"dibujo": "dibujos/oficiales/smilodon-caminando.png",
+{
+ "dibujo": "dibujos/oficiales/smilodon-caminando.png",
  "lejos": [
-   {"id": "trasera-lejos", "umbral": 135, "poligono": [[235, 330], [420, 330], [445, 420], [445, 605], [235, 605]]},
-   {"id": "delantera-lejos", "umbral": 135, "poligono": [[700, 285], [930, 285], [930, 605], [690, 605], [690, 380]]}
+  {
+   "id": "trasera-lejos",
+   "umbral": 135,
+   "poligono": [
+    [
+     235,
+     330
+    ],
+    [
+     420,
+     330
+    ],
+    [
+     445,
+     420
+    ],
+    [
+     445,
+     605
+    ],
+    [
+     235,
+     605
+    ]
+   ],
+   "corte": 350
+  },
+  {
+   "id": "delantera-lejos",
+   "umbral": 135,
+   "poligono": [
+    [
+     700,
+     285
+    ],
+    [
+     930,
+     285
+    ],
+    [
+     930,
+     605
+    ],
+    [
+     690,
+     605
+    ],
+    [
+     690,
+     380
+    ]
+   ],
+   "corte": 392
+  }
  ],
- "cortes": [118, 147, 200], "paso": 7, "area_min": 200, "area_min_sombra": 2500}
+ "cortes": [
+  118,
+  147,
+  200
+ ],
+ "paso": 7,
+ "area_min": 200,
+ "area_min_sombra": 2500
+}

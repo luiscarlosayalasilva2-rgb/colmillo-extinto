@@ -1,6 +1,59 @@
-{"dibujo": "dibujos/oficiales/mamut-adulto.png",
+{
+ "dibujo": "dibujos/oficiales/mamut-adulto.png",
  "lejos": [
-   {"id": "trasera-lejos", "umbral": 118, "poligono": [[150, 440], [282, 440], [282, 644], [150, 644]]},
-   {"id": "delantera-lejos", "umbral": 118, "poligono": [[515, 430], [690, 430], [690, 644], [515, 644]]}
+  {
+   "id": "trasera-lejos",
+   "umbral": 118,
+   "poligono": [
+    [
+     150,
+     440
+    ],
+    [
+     282,
+     440
+    ],
+    [
+     282,
+     644
+    ],
+    [
+     150,
+     644
+    ]
+   ],
+   "corte": 448
+  },
+  {
+   "id": "delantera-lejos",
+   "umbral": 118,
+   "poligono": [
+    [
+     515,
+     430
+    ],
+    [
+     690,
+     430
+    ],
+    [
+     690,
+     644
+    ],
+    [
+     515,
+     644
+    ]
+   ],
+   "corte": 442
+  }
  ],
- "cortes": [100, 140, 205], "paso": 7, "area_min": 300, "area_min_sombra": 3000}
+ "cortes": [
+  100,
+  140,
+  205
+ ],
+ "paso": 7,
+ "area_min": 300,
+ "area_min_sombra": 3000
+}

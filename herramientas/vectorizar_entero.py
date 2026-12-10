@@ -76,12 +76,16 @@ def trazar(m, suav=3, paso=None):
 
 # Patas lejanas: zona oscura dentro de su polígono.
 lejos, quitar = [], np.zeros((H, W), bool)
+yy = np.arange(H)[:, None] * np.ones((1, W))
 for L in cfg['lejos']:
     m = poligono(L['poligono']) & alfa & (lum < L.get('umbral', 135))
     m = ndimage.binary_closing(ndimage.binary_opening(m, iterations=2), iterations=4)
     m = ndimage.binary_fill_holes(mayor(m))
-    quitar |= m
-    lejos.append({'id': L['id'], 'puntos': trazar(m), 'color': color_medio(m)})
+    # Al cuerpo solo se le quita la parte de la pata que queda DEBAJO de "corte" (lo que asoma bajo la panza):
+    # la parte de arriba sigue siendo cuerpo (sin muesca ni línea). La pata entera queda detrás, tapada arriba.
+    corte = L.get('corte', 0)
+    quitar |= m & (yy > corte)
+    lejos.append({'id': L['id'], 'puntos': trazar(m), 'color': color_medio(m), 'corte': corte})
 
 silueta = alfa & ~quitar
 silueta = ndimage.binary_fill_holes(mayor(ndimage.binary_opening(silueta, iterations=2)))

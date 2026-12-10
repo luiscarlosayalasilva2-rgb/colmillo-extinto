@@ -124,13 +124,13 @@ class TitereVector:
             mat_b = material_color(nombre + '-borde', color_borde)
             for L in datos['lejos']:
                 ob = malla_plana(f'{nombre}-{L["id"]}-borde', engordar(L['puntos'], grosor), self.col_resto, mat_b, densidad)
-                agregar(ob, [n for n in self.huesos if n.startswith('lejos-' + L['id'].split('-')[0])] + ['lomo-cadera', 'lomo-medio', 'lomo-hombro'], 0.09)
+                agregar(ob, [n for n in self.huesos if n.startswith('lejos-' + L['id'].split('-')[0])] + ['lomo-cadera', 'lomo-medio', 'lomo-hombro'], 0.025)
             ob = malla_plana(f'{nombre}-silueta-borde', engordar(datos['silueta'], grosor), self.col_resto, mat_b, densidad)
             agregar(ob, todos_cerca, 0.03)
         for i, L in enumerate(datos['lejos']):
             ob = malla_plana(f'{nombre}-{L["id"]}', L['puntos'], self.col_linea if borde else self.col_resto,
                              material_color(f'{nombre}-{L["id"]}', col(L['color']), osc), densidad)
-            agregar(ob, [n for n in self.huesos if n.startswith('lejos-' + L['id'].split('-')[0])] + ['lomo-cadera', 'lomo-medio', 'lomo-hombro'], 0.06)
+            agregar(ob, [n for n in self.huesos if n.startswith('lejos-' + L['id'].split('-')[0])] + ['lomo-cadera', 'lomo-medio', 'lomo-hombro'], 0.015)
         ob = malla_plana(f'{nombre}-silueta', datos['silueta'], self.col_linea if borde else self.col_resto,
                          material_color(f'{nombre}-base', col(datos['colores']['base']), osc), densidad)
         agregar(ob, todos_cerca, 0.0)
