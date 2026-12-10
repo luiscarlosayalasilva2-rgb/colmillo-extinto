@@ -28,14 +28,33 @@ def mezclar(a, b, k):
     return '#%02X%02X%02X' % tuple(int(ca[i] + (cb[i] - ca[i]) * k) for i in range(3))
 
 
-def material_color(nombre, color):
+def material_color(nombre, color, oscurecer=None):
+    """Color plano. oscurecer = (z_pies, z_lomo, fuerza, color): más oscuro hacia las patas (luz desde arriba)."""
     m = bpy.data.materials.new(nombre)
     m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links
     n.clear()
     sal = n.new('ShaderNodeOutputMaterial')
     emi = n.new('ShaderNodeEmission')
-    emi.inputs['Color'].default_value = hex_lineal(color)
+    if oscurecer:
+        z0, z1, fuerza, col = oscurecer
+        geo = n.new('ShaderNodeNewGeometry')
+        sep = n.new('ShaderNodeSeparateXYZ')
+        rng = n.new('ShaderNodeMapRange')
+        rng.inputs['From Min'].default_value = z0
+        rng.inputs['From Max'].default_value = z1
+        rng.inputs['To Min'].default_value = fuerza
+        rng.inputs['To Max'].default_value = 0.0
+        mix = n.new('ShaderNodeMix')
+        mix.data_type = 'RGBA'
+        l.new(geo.outputs['Position'], sep.inputs[0])
+        l.new(sep.outputs['Z'], rng.inputs['Value'])
+        l.new(rng.outputs['Result'], mix.inputs['Factor'])
+        mix.inputs[6].default_value = hex_lineal(color)
+        mix.inputs[7].default_value = hex_lineal(col)
+        l.new(mix.outputs[2], emi.inputs['Color'])
+    else:
+        emi.inputs['Color'].default_value = hex_lineal(color)
     l.new(emi.outputs[0], sal.inputs['Surface'])
     return m
 
@@ -79,7 +98,7 @@ class TitereVector:
     """datos = JSON de vectorizar_entero.py; huesos = dict nombre -> (a, b) en píxeles del dibujo."""
 
     def __init__(self, nombre, datos, huesos, patas, ancho, pos, tinte=None, tinte_k=0.0, densidad=16, borde=True,
-                 grosor=4.0, color_borde="#141C22"):
+                 grosor=4.0, color_borde="#141C22", oscurecer=0.0, color_oscuro="#1B262C"):
         self.W, self.H = datos['ancho'], datos['alto']
         self.k = ancho / self.W
         self.suelo = datos.get('suelo', self.H - 10)
@@ -87,6 +106,8 @@ class TitereVector:
         self.huesos = {n: (np.array(a, float), np.array(b, float)) for n, (a, b) in huesos.items()}
         self.patas = patas
         col = (lambda c: mezclar(c, tinte, tinte_k)) if tinte else (lambda c: c)
+        alto = self.suelo * self.k
+        osc = (pos[2], pos[2] + alto * 0.8, oscurecer, color_oscuro) if oscurecer else None
         self.col_linea = bpy.data.collections.new(nombre + '-con-borde')
         self.col_resto = bpy.data.collections.new(nombre + '-sin-borde')
         bpy.context.scene.collection.children.link(self.col_linea)
@@ -108,14 +129,14 @@ class TitereVector:
             agregar(ob, todos_cerca, 0.03)
         for i, L in enumerate(datos['lejos']):
             ob = malla_plana(f'{nombre}-{L["id"]}', L['puntos'], self.col_linea if borde else self.col_resto,
-                             material_color(f'{nombre}-{L["id"]}', col(L['color'])), densidad)
+                             material_color(f'{nombre}-{L["id"]}', col(L['color']), osc), densidad)
             agregar(ob, [n for n in self.huesos if n.startswith('lejos-' + L['id'].split('-')[0])] + ['lomo-cadera', 'lomo-medio', 'lomo-hombro'], 0.06)
         ob = malla_plana(f'{nombre}-silueta', datos['silueta'], self.col_linea if borde else self.col_resto,
-                         material_color(f'{nombre}-base', col(datos['colores']['base'])), densidad)
+                         material_color(f'{nombre}-base', col(datos['colores']['base']), osc), densidad)
         agregar(ob, todos_cerca, 0.0)
         for j, m in enumerate(sorted(datos['manchas'], key=lambda m: {'sombra': 0, 'claro': 1, 'oscuro': 2}[m['tono']])):
             ob = malla_plana(f'{nombre}-mancha{j}', m['puntos'], self.col_resto,
-                             material_color(f'{nombre}-m{j}', col(m['color'])), max(8, densidad // 2))
+                             material_color(f'{nombre}-m{j}', col(m['color']), osc), max(8, densidad // 2))
             agregar(ob, todos_cerca, -0.01 - 0.002 * j)
 
     def pesos(self, pts, nombres):

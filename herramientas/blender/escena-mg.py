@@ -441,7 +441,7 @@ niebla("Bruma 3", 60, 6, 0.45)
 silueta("Suelo del mamut", 48, 260, -3.2, [(0.5, 0.06), (0.25, 0.3)], "#43585F")
 niebla("Bruma 4", 35, 2.5, 0.35)
 silueta("Suelo cercano", 22, 140, -3.4, [(0.35, 0.08), (0.15, 0.4)], "#33454C")
-pasto("Pasto delantero", 9, 80, -2.6, "#172228", densidad=9)
+pasto("Pasto delantero", 9, 80, -3.3, "#172228", densidad=9)
 for i, (x, w, a) in enumerate([(-70, 10, 0.10), (-45, 6, 0.07), (-28, 14, 0.09), (-5, 8, 0.06), (15, 12, 0.08), (42, 7, 0.05)]):
     rayo(f"Rayo{i}", x, 150 - i * 6, w, 12, a)
 
@@ -466,7 +466,32 @@ PATAS = [dict(MARCHA, huesos=[f"{lado}-{p}-muslo", f"{lado}-{p}-canilla", f"{lad
          for lado, p, d in [("cerca", "trasera", 0.0), ("cerca", "delantera", 0.25), ("lejos", "trasera", 0.5), ("lejos", "delantera", 0.75)]]
 CICLO = 1.1                     # segundos por paso completo
 X0 = -4.0
-gato = TitereVector("Smilodon", datos_s, HUESOS, PATAS, 9.5, (X0, 18, -3.0), tinte=AMBIENTE, tinte_k=0.22)
+# teñido del aire frío y más oscuro hacia las patas: así se integra al ambiente en vez de verse "pegado"
+gato = TitereVector("Smilodon", datos_s, HUESOS, PATAS, 9.5, (X0, 18, -3.0), tinte=AMBIENTE, tinte_k=0.38,
+                    oscurecer=0.45, color_oscuro="#1B262C")
+
+# Manada de mamuts al fondo, caminando entre la bruma (también vectoriales con esqueleto, sin borde: están lejos)
+datos_m = json.load(open(os.path.join(PROYECTO, "dibujos", "vectores", "mamut-entero.json"), encoding="utf-8"))
+datos_m["suelo"] = 636
+HUESOS_M = {
+    "lomo-cadera": ([150, 180], [380, 120]), "lomo-medio": ([380, 120], [560, 90]), "lomo-hombro": ([560, 90], [640, 120]),
+    "cuello": ([640, 120], [700, 140]), "cabeza": ([700, 140], [760, 300]),
+    "cola-1": ([40, 260], [22, 350]), "cola-2": ([22, 350], [15, 440]),
+    "cerca-trasera-muslo": ([90, 330], [82, 470]), "cerca-trasera-canilla": ([82, 470], [76, 560]), "cerca-trasera-pie": ([76, 560], [70, 630]),
+    "cerca-delantera-muslo": ([460, 330], [458, 470]), "cerca-delantera-canilla": ([458, 470], [463, 560]), "cerca-delantera-pie": ([463, 560], [466, 630]),
+    "lejos-trasera-muslo": ([210, 330], [206, 470]), "lejos-trasera-canilla": ([206, 470], [214, 560]), "lejos-trasera-pie": ([214, 560], [225, 625]),
+    "lejos-delantera-muslo": ([590, 320], [586, 470]), "lejos-delantera-canilla": ([586, 470], [618, 560]), "lejos-delantera-pie": ([618, 560], [634, 620]),
+}
+MARCHA_M = {"zancada": 70, "apoyo": 0.65, "levanta": 14}
+PATAS_M = [dict(MARCHA_M, huesos=[f"{lado}-{p}-muslo", f"{lado}-{p}-canilla", f"{lado}-{p}-pie"], desfase=d,
+                doblez=(-1 if p == "trasera" else 1), ancla=("lomo-cadera" if p == "trasera" else "lomo-hombro"))
+           for lado, p, d in [("cerca", "trasera", 0.0), ("cerca", "delantera", 0.25), ("lejos", "trasera", 0.5), ("lejos", "delantera", 0.75)]]
+manada = []
+for i, (x, y, z, ancho, niebla_f, ciclo, fase0) in enumerate([(-30, 55, -3.4, 15, 0.55, 1.7, 0.0), (-55, 80, -2.8, 15, 0.66, 1.85, 0.37),
+                                                             (-12, 105, -2.1, 14, 0.74, 1.6, 0.71)]):
+    m = TitereVector(f"Mamut{i}", datos_m, HUESOS_M, PATAS_M, ancho, (x, y, z), tinte=NIEBLA, tinte_k=niebla_f,
+                     densidad=22, borde=False)
+    manada.append((m, ciclo, fase0, MARCHA_M["zancada"] / MARCHA_M["apoyo"] * m.k))
 AVANCE = MARCHA["zancada"] / MARCHA["apoyo"] * gato.k      # lo que avanza por paso (los pies no patinan)
 recorrido_s = AVANCE * SEG / CICLO
 
@@ -474,6 +499,8 @@ recorrido_s = AVANCE * SEG / CICLO
 def mover_animal(escena, *_):
     t = escena.frame_current / FPS
     gato.aplicar(t / CICLO, t, 1.0, AVANCE * t / CICLO)
+    for m, ciclo, fase0, av in manada:
+        m.aplicar(t / ciclo + fase0, t + fase0 * 3, 1.0, av * t / ciclo)
 
 
 bpy.app.handlers.frame_change_pre.clear()
@@ -501,6 +528,9 @@ for i in range(140):
 # ---------- cámara: sigue al dientes de sable con un pequeño retraso ----------
 cam_data = bpy.data.cameras.new("Camara")
 cam_data.lens = 35
+cam_data.dof.use_dof = True            # lo lejano un poco borroso, como en cine
+cam_data.dof.focus_distance = 31
+cam_data.dof.aperture_fstop = 5.6
 cam_data.clip_start = 0.1
 cam_data.clip_end = 2000
 cam = bpy.data.objects.new("Camara", cam_data)
@@ -510,7 +540,7 @@ cam.rotation_euler = (math.radians(92), 0, 0)
 for f in range(1, DURACION + 1):
     t = f / FPS
     x_gato = -4.0 + recorrido_s * (t / SEG)
-    cam.location = (x_gato + 1.5 - 0.6 * math.sin(t * 0.7), -14 + 2.0 * (t / SEG), 1.3 + 0.12 * math.sin(t * 0.9))
+    cam.location = (x_gato + 1.8 - 0.5 * math.sin(t * 0.7), -15 + 4.0 * (t / SEG), 1.6 + 0.12 * math.sin(t * 0.9))
     cam.keyframe_insert("location", frame=f)
 
 # ---------- viñeta: bordes oscuros pegados a la cámara ----------
